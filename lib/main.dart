@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import 'routes.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
-import 'screens/agendaFamiliar/agenda_familiar.dart';
 import 'screens/diary/diary_screen.dart';
 import 'screens/diary/memory/memory.dart';
 import 'services/auth_service.dart';

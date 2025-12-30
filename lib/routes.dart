@@ -9,7 +9,7 @@ import 'screens/family/family_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
 import 'screens/diary/diary_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
-import 'screens/agendaFamiliar/agenda_screen.dart';
+import 'screens/agenda/agenda_screen.dart';
 import 'screens/diary/memory/memory.dart';
 import 'screens/diary/memory/data.dart';
 

@@ -98,6 +98,7 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
   @override
   Widget build(BuildContext context) {
     const List<String> diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+    // TODO: I need route with events by month on backend
     const Map<int, bool> eventos = {9: true, 12: true, 23: true};
     final firstDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final lastDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
@@ -210,7 +211,7 @@ class AgendaEventList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const Text(
-          'Próximos Eventos',
+          'Eventos',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 15),
