@@ -88,7 +88,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
                     // 🔹 DESCRIÇÃO
                     const Text(
-                      'Conecte sua família, organize a rotina e preserve memórias preciosas em um só lugar. '
+                      // 'Conecte sua família, organize a rotina e preserve memórias preciosas em um só lugar. '
                       'Simplifique o dia a dia e celebre cada momento.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -97,7 +97,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 20),
 
                     // 🔹 SEÇÕES
                     Wrap(
@@ -117,15 +117,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           description:
                               'Registre marcos, fotos e histórias dos seus filhos.',
                         ),
-                        _FeatureCard(
-                          icon: Icons.share_outlined,
-                          title: 'Compartilhamento Fácil',
-                          description:
-                              'Compartilhe a agenda e o diário com quem você ama.',
-                        ),
+                        // _FeatureCard(
+                        //   icon: Icons.share_outlined,
+                        //   title: 'Compartilhamento Fácil',
+                        //   description:
+                        //       'Compartilhe a agenda e o diário com quem você ama.',
+                        // ),
                       ],
                     ),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 20),
 
                     // 🔹 BOTÃO "Começar Agora"
                     SizedBox(
@@ -186,7 +186,7 @@ class _FeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 160,
-      height: 200,
+      height: 176,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,

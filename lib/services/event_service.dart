@@ -3,16 +3,22 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/event.dart';
+import 'auth_service.dart';
 
 class EventService {
   final String _baseUrl = 'http://localhost:4000';
-  final String _token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJwYWlAdGVzdGUuY29tIiwiaWF0IjoxNzYyMTA2NzE3LCJleHAiOjE3NjI3MTE1MTd9.GJVgHBJM6Dm3BWhPeMqVLa-5epMFVhkshsmGK5DplrQ'; // **SUBSTITUA PELO SEU TOKEN**
 
   Future<List<Evento>> fetchEvents() async {
+    final authService = AuthService();
+    await authService.loadToken();
+    final token = authService.token;
+    if (token == null) {
+      throw Exception('Token de autenticação não encontrado. Faça login novamente.');
+    }
     final response = await http.get(
       Uri.parse('$_baseUrl/events'),
       headers: {
-        'Authorization': 'Bearer $_token', // Padrão comum para tokens
+        'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
     );
