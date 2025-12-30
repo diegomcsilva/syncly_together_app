@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/event.dart';
 import 'data.dart';
+import 'agenda_components.dart';
 
 // --- Tela Principal (StatefulWidget para gerenciar a Bottom Bar) ---
 class AgendaFamiliar extends StatefulWidget {
@@ -14,6 +15,15 @@ class AgendaFamiliar extends StatefulWidget {
 class _AgendaFamiliarState extends State<AgendaFamiliar> {
   int _selectedIndex = 0; // Índice da Bottom Navigation Bar
   bool isCalendarSelected = true; // Para o Segmented Control (Calendário/Lista)
+  DateTime _selectedDate = DateTime.now();
+  late DateTime _focusedMonth;
+  int? _selectedDay;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedMonth = DateTime.now();
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -34,7 +44,9 @@ class _AgendaFamiliarState extends State<AgendaFamiliar> {
             const SizedBox(height: 10),
             _buildSegmentedControl(),
             const SizedBox(height: 20),
-            _buildCalendarView(context),
+            if (isCalendarSelected)
+              _buildCalendarView(context),
+                // Se quiser manter a lista, pode adicionar else para exibir a lista
             const SizedBox(height: 30),
             _buildEventList(),
           ],
@@ -51,10 +63,10 @@ class _AgendaFamiliarState extends State<AgendaFamiliar> {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.menu, color: Colors.grey),
-        onPressed: () {},
-      ),
+      // leading: IconButton(
+      //   icon: const Icon(Icons.menu, color: Colors.grey),
+      //   onPressed: () {},
+      // ),
       title: const Text(
         'Agenda Familiar',
         style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
@@ -131,49 +143,14 @@ class _AgendaFamiliarState extends State<AgendaFamiliar> {
   Widget _buildCalendarView(BuildContext context) {
     // Dias da semana
     const List<String> diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-    // Dados de exemplo (simulando marcações de evento com pontinhos)
-    const Map<int, bool> eventos = {
-      9: true,
-      12: true, // Data selecionada (simulação)
-      23: true,
-    };
-    // Datas do mês (simulação de grade 5x7)
-    final List<int?> diasDoMes = [
-      null,
-      null,
-      null,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      18,
-      19,
-      20,
-      21,
-      22,
-      23,
-      24,
-      25,
-      26,
-      27,
-      28,
-      29,
-      30,
-      31
-    ];
+    // Exemplo de eventos
+    const Map<int, bool> eventos = {9: true, 12: true, 23: true};
+    final firstDayOfMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+    final lastDayOfMonth = DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
+    final int daysInMonth = lastDayOfMonth.day;
+    final int firstWeekday = firstDayOfMonth.weekday % 7; // 0=Domingo
+    final List<int?> diasDoMes = List<int?>.filled(firstWeekday, null)
+      ..addAll(List<int>.generate(daysInMonth, (i) => i + 1));
 
     return Column(
       children: [
@@ -181,12 +158,28 @@ class _AgendaFamiliarState extends State<AgendaFamiliar> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18), onPressed: () {}),
-            const Text(
-              'Outubro 2024',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            IconButton(
+              icon: const Icon(Icons.arrow_back_ios, size: 18),
+              onPressed: () {
+                setState(() {
+                  _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1);
+                  _selectedDay = null;
+                });
+              },
             ),
-            IconButton(icon: const Icon(Icons.arrow_forward_ios, size: 18), onPressed: () {}),
+            Text(
+              '${_focusedMonth.month.toString().padLeft(2, '0')}/${_focusedMonth.year}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward_ios, size: 18),
+              onPressed: () {
+                setState(() {
+                  _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1);
+                  _selectedDay = null;
+                });
+              },
+            ),
           ],
         ),
 
@@ -218,41 +211,43 @@ class _AgendaFamiliarState extends State<AgendaFamiliar> {
             }
 
             // Células dos Dias
-            final isSelectedDay = dia == 5; // Simulação: dia 5 está selecionado
+            final isSelectedDay = _selectedDay == dia;
             final hasEvent = eventos.containsKey(dia);
-
-            return Column(
-              children: [
-                Container(
-                  width: 35,
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: isSelectedDay ? const Color(0xFFF9A825) : Colors.transparent, // Cor do dia selecionado (Laranja)
-                    borderRadius: BorderRadius.circular(17.5),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$dia',
-                      style: TextStyle(
-                        color: isSelectedDay ? Colors.white : Colors.black87,
-                        fontWeight: FontWeight.w500,
+            return GestureDetector(
+              onTap: () => setState(() => _selectedDay = dia),
+              child: Column(
+                children: [
+                  Container(
+                    width: 35,
+                    height: 35,
+                    decoration: BoxDecoration(
+                      color: isSelectedDay ? const Color(0xFFF9A825) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(17.5),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$dia',
+                        style: TextStyle(
+                          color: isSelectedDay ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (hasEvent && !isSelectedDay) // Pontinho de evento, exceto no dia selecionado
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2.0),
-                    child: Container(
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.pink, // Cor do pontinho
-                        borderRadius: BorderRadius.circular(2.5),
+                  if (hasEvent && !isSelectedDay)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2.0),
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.pink,
+                          borderRadius: BorderRadius.circular(2.5),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             );
           },
         ),

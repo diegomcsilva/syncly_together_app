@@ -60,42 +60,73 @@ class AgendaSegmentedControl extends StatelessWidget {
 }
 
 // --- B. Calendário (Grade) ---
-class AgendaCalendarView extends StatelessWidget {
-  // Você pode passar a data atual ou eventos como parâmetros se necessário
+class AgendaCalendarView extends StatefulWidget {
   const AgendaCalendarView({
     super.key,
-    required this.selectedDate, // Data atual selecionada
-    required this.onDaySelected, // Função chamada ao tocar em um dia
+    required this.selectedDate,
+    required this.onDaySelected,
   });
 
-  final DateTime selectedDate; 
+  final DateTime selectedDate;
   final ValueChanged<DateTime> onDaySelected;
 
   @override
+  State<AgendaCalendarView> createState() => _AgendaCalendarViewState();
+}
+
+class _AgendaCalendarViewState extends State<AgendaCalendarView> {
+  late DateTime _focusedMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedMonth = DateTime(widget.selectedDate.year, widget.selectedDate.month);
+  }
+
+  void _goToPreviousMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1);
+    });
+  }
+
+  void _goToNextMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Dados para o GridView (mantidos aqui para simplicidade de exibição)
     const List<String> diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-    const Map<int, bool> eventos = { 9: true, 12: true, 23: true };
-    final List<int?> diasDoMes = [ null, null, null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 ];
-    const int selectedDay = 5; // Simulação: dia 5 está selecionado
-    final int currentSelectedDay = selectedDate.day;
+    const Map<int, bool> eventos = {9: true, 12: true, 23: true};
+    final firstDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final lastDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
+    final int daysInMonth = lastDayOfMonth.day;
+    final int firstWeekday = firstDayOfMonth.weekday % 7; // 0=Domingo
+    final List<int?> diasDoMes = [
+      ...List<int?>.filled(firstWeekday, null),
+      ...List<int>.generate(daysInMonth, (i) => i + 1),
+    ];
 
     return Column(
       children: [
-        // Navegação Mês
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18), onPressed: () {}),
-            const Text(
-              'Outubro 2024',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            IconButton(
+              icon: const Icon(Icons.arrow_back_ios, size: 18),
+              onPressed: _goToPreviousMonth,
             ),
-            IconButton(icon: const Icon(Icons.arrow_forward_ios, size: 18), onPressed: () {}),
+            Text(
+              '${_focusedMonth.month.toString().padLeft(2, '0')}/${_focusedMonth.year}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward_ios, size: 18),
+              onPressed: _goToNextMonth,
+            ),
           ],
         ),
-        
-        // Grade do Calendário
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -115,54 +146,48 @@ class AgendaCalendarView extends StatelessWidget {
                 ),
               );
             }
-
             final dia = diasDoMes[index - 7];
             if (dia == null) return Container();
-
-            final isSelectedDay = dia == currentSelectedDay; 
+            final isSelectedDay = _focusedMonth.year == widget.selectedDate.year &&
+                _focusedMonth.month == widget.selectedDate.month &&
+                dia == widget.selectedDate.day;
             final hasEvent = eventos.containsKey(dia);
-
             return GestureDetector(
               onTap: () {
-                // Ao tocar, criamos a data completa (ano, mês, novo dia)
-                final newDate = DateTime(
-                  selectedDate.year, 
-                  selectedDate.month, 
-                  dia
-                );
-                onDaySelected(newDate); // Chama o callback no widget pai
+                final newDate = DateTime(_focusedMonth.year, _focusedMonth.month, dia);
+                widget.onDaySelected(newDate);
               },
               child: Column(
-              children: [
-                Container(
-                  width: 35,
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: isSelectedDay ? const Color(0xFFF9A825) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(17.5),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$dia',
-                      style: TextStyle(
-                        color: isSelectedDay ? Colors.white : Colors.black87,
-                        fontWeight: FontWeight.w500,
+                children: [
+                  Container(
+                    width: 35,
+                    height: 35,
+                    decoration: BoxDecoration(
+                      color: isSelectedDay ? const Color(0xFFF9A825) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(17.5),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$dia',
+                        style: TextStyle(
+                          color: isSelectedDay ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (hasEvent && !isSelectedDay) 
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2.0),
-                    child: Container(
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.pink,
-                        borderRadius: BorderRadius.circular(2.5),
+                  if (hasEvent && !isSelectedDay)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2.0),
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.pink,
+                          borderRadius: BorderRadius.circular(2.5),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             );
