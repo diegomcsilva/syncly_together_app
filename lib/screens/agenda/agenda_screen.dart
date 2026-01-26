@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-// Importar os novos componentes
-import '../../models/event.dart';
-import '../../services/event_service.dart';
+import 'package:provider/provider.dart'; // Importante!
+import 'package:syncly_together/providers/event_provider.dart';
 import 'agenda_components.dart';
-// Importar o modelo de dados, se estiver em outro arquivo
-// import 'data.dart';
 
 class AgendaFamiliarScreen extends StatefulWidget {
   static const String routeName = '/agenda_familiar';
@@ -15,102 +12,92 @@ class AgendaFamiliarScreen extends StatefulWidget {
 }
 
 class _AgendaFamiliarScreenState extends State<AgendaFamiliarScreen> {
-  int _selectedIndex = 0;
-  bool isCalendarSelected = true;
-
-// 1. Variável para armazenar o futuro dos eventos
-  late Future<List<Evento>> _eventsFuture;
-  // Lista para armazenar TODOS os eventos carregados da API
-  List<Evento> _allEvents = []; 
-  
-  // Variável de estado para a data selecionada (inicia com o dia de hoje)
-  DateTime _selectedDate = DateTime.now();
-
-  // Modifica o initState para chamar e armazenar TODOS os eventos
+    int _selectedIndex = 0;
   @override
   void initState() {
     super.initState();
-    _eventsFuture = _fetchAndStoreEvents(); 
-  }
-
-  // Função que carrega e armazena a lista completa de eventos
-  Future<List<Evento>> _fetchAndStoreEvents() async {
-    final fetchedEvents = await EventService().fetchEvents();
-    setState(() {
-      _allEvents = fetchedEvents; // Armazena a lista completa no estado
+    // 1. Dispara o carregamento inicial assim que a tela abre
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final now = DateTime.now();
+      context.read<EventProvider>().loadEvents(now.month, now.year);
     });
-    return fetchedEvents;
   }
 
-  // Função de callback para atualizar a data selecionada
   void _handleDateSelection(DateTime newDate) {
-    setState(() {
-      _selectedDate = newDate;
-      // O setState fará com que o build seja chamado novamente, 
-      // e a lista de eventos será filtrada.
-    });
+    final provider = context.read<EventProvider>();
+
+    // 2. Se o usuário mudar o mês no calendário, carregamos os novos dados
+    if(newDate.month != provider.focusedDate.month || newDate.year != provider.focusedDate.year) {
+      provider.loadEvents(newDate.month, newDate.year);
+    }
+
+    // 3. Atualiza a data focada no Provider
+    provider.setFocusedDate(newDate);
   }
 
-  // NOVA LÓGICA: Filtrar os eventos para o dia selecionado
-  List<Evento> _getEventsForSelectedDay() {
-    return _allEvents.where((evento) {
-      // Compara se o ano, mês e dia do evento são iguais aos da data selecionada
-      final isSameDay = evento.data.year == _selectedDate.year &&
-                        evento.data.month == _selectedDate.month &&
-                        evento.data.day == _selectedDate.day;
-      return isSameDay;
-    }).toList();
-  }
-  
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  Widget _buildEventList() {
+    // 4. "Watch" faz o widget reconstruir sempre que o Provider der notifyListeners()
+    final eventProvider = context.watch<EventProvider>();
+    final filteredEvents = eventProvider.eventsOfSelectedDay;
+    final selectedDate = eventProvider.focusedDate;
+
+    if(eventProvider.isLoading) {
+      return const Center(child: Padding(
+        padding: EdgeInsets.all(20.0),
+        child: CircularProgressIndicator()
+      ));
+    }
+
+    if(filteredEvents.isEmpty) {
+      final formattedDate = '${selectedDate.day}/${selectedDate.month}';
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 20.0),
+          child: Text('Nenhum evento para o dia $formattedDate')
+        )
+      );
+    }
+
+    return AgendaEventList(eventos: filteredEvents);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Pegamos a data do provider para o calendário saber o que marcar
+    final focusedDate = context.watch<EventProvider>().focusedDate;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: _buildAppBar(),
+      appBar: _buildAppBar(), // Mantém seu AppBar atual
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const SizedBox(height: 10),
-
-            // 1. Componente Segmented Control
-            AgendaSegmentedControl(
-              isCalendarSelected: isCalendarSelected,
-              onSelectionChanged: (bool newSelection) {
-                setState(() {
-                  isCalendarSelected = newSelection;
-                });
-              },
-            ),
-
             const SizedBox(height: 20),
             
-            // 2. Componente de Visualização do Calendário
-            // 1. Passar o estado da data e a função de callback para o Calendar
+            // 5. Calendário agora usa o estado do Provider
             AgendaCalendarView(
-              selectedDate: _selectedDate,
+              selectedDate: focusedDate,
               onDaySelected: _handleDateSelection,
             ),
 
             const SizedBox(height: 30),
 
-            // 3. Componente Lista de Eventos
-            // 2. Usar FutureBuilder para esperar o carregamento inicial de TUDO
+            // 6. Lista de eventos simplificada
             _buildEventList(),
           ],
         ),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
       floatingActionButton: _buildFloatingActionButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 
   AppBar _buildAppBar() {
@@ -159,38 +146,6 @@ class _AgendaFamiliarScreenState extends State<AgendaFamiliarScreen> {
       onPressed: () {},
       backgroundColor: Colors.orange.shade600,
       child: const Icon(Icons.add, color: Colors.white, size: 30),
-    );
-  }
-
-  // O FutureBuilder agora lida com o estado de carregamento e passa a lista FILTRADA
-  Widget _buildEventList() {
-    return FutureBuilder<List<Evento>>(
-      future: _eventsFuture, // Espera que a lista completa (_allEvents) esteja pronta
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        } else if (snapshot.hasError) {
-          return Center(child: Text('Erro ao carregar eventos: ${snapshot.error}'));
-        } else if (snapshot.hasData) {
-          // Os dados carregaram: AQUI chamamos a função de FILTRO!
-          final filteredEvents = _getEventsForSelectedDay();
-          
-          if (filteredEvents.isEmpty) {
-            final formattedDate = '${_selectedDate.day}/${_selectedDate.month}';
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20.0),
-                child: Text('Nenhum evento agendado para $formattedDate.'),
-              ),
-            );
-          }
-          
-          // Retorna a lista de eventos SOMENTE com os itens filtrados
-          return AgendaEventList(eventos: filteredEvents);
-        } else {
-          return const Center(child: Text('Carregando...'));
-        }
-      },
     );
   }
 }

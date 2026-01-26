@@ -20,9 +20,13 @@ dependencies:
   table_calendar: ^3.0.9
   intl: ^0.20.2
   uuid: ^4.5.2
+  # date_field: ^6.0.0
+  date_picker_timeline: ^1.2.7
+  flutter_dotenv: ^5.1.0
   
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - .env

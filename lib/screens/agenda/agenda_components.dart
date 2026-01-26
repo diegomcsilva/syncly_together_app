@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart'; // Importante adicionar
 import '../../models/event.dart';
-import 'data.dart'; // Importa o modelo de dados (Evento)
+import '../../providers/event_provider.dart'; // Importe seu provider
 
 // --- A. Segmented Control ---
 class AgendaSegmentedControl extends StatelessWidget {
@@ -84,26 +85,43 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
   }
 
   void _goToPreviousMonth() {
+    final newDate = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1);
     setState(() {
-      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1);
+      _focusedMonth = newDate;
     });
+    // 1. Atualiza a data focada para o novo mês
+    context.read<EventProvider>().setFocusedDate(newDate);
+    // 2. Carrega os eventos se necessário
+    context.read<EventProvider>().loadEvents(newDate.month, newDate.year);
   }
 
   void _goToNextMonth() {
+    final newDate = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
     setState(() {
-      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1);
+      _focusedMonth = newDate;
     });
+    context.read<EventProvider>().setFocusedDate(newDate);
+    context.read<EventProvider>().loadEvents(newDate.month, newDate.year);
   }
 
   @override
   Widget build(BuildContext context) {
+    final eventProvider = context.watch<EventProvider>();
+    // A CHAVE DEVE SER IDÊNTICA À USADA NO PROVIDER: "ano-mês"
+    final String monthKey = "${_focusedMonth.year}-${_focusedMonth.month}";
+    // BUSCA DIRETO NO MAPA DO PROVIDER PELO MÊS VISÍVEL
+    final List<Evento> eventsOfVisibleMonth = eventProvider.eventsByMonth[monthKey] ?? [];
+    // CRIA O SET APENAS COM OS DIAS DESTE MÊS ESPECÍFICO
+
+    final Set<int> daysWithEvents = eventsOfVisibleMonth.map((e) => e.date.day).toSet();
+
     const List<String> diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-    // TODO: I need route with events by month on backend
-    const Map<int, bool> eventos = {9: true, 12: true, 23: true};
+
     final firstDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final lastDayOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
     final int daysInMonth = lastDayOfMonth.day;
     final int firstWeekday = firstDayOfMonth.weekday % 7; // 0=Domingo
+
     final List<int?> diasDoMes = [
       ...List<int?>.filled(firstWeekday, null),
       ...List<int>.generate(daysInMonth, (i) => i + 1),
@@ -111,23 +129,19 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
 
     return Column(
       children: [
+        // Cabeçalho do Mês
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            IconButton(
-              icon: const Icon(Icons.arrow_back_ios, size: 18),
-              onPressed: _goToPreviousMonth,
-            ),
+            IconButton(icon: const Icon(Icons.arrow_back_ios, size: 18), onPressed: _goToPreviousMonth),
             Text(
               '${_focusedMonth.month.toString().padLeft(2, '0')}/${_focusedMonth.year}',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-            IconButton(
-              icon: const Icon(Icons.arrow_forward_ios, size: 18),
-              onPressed: _goToNextMonth,
-            ),
+            IconButton(icon: const Icon(Icons.arrow_forward_ios, size: 18), onPressed: _goToNextMonth),
           ],
         ),
+        // Grade do Calendário
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -140,19 +154,19 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
           itemCount: 7 + diasDoMes.length,
           itemBuilder: (context, index) {
             if (index < 7) {
-              return Center(
-                child: Text(
-                  diasSemana[index],
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-                ),
-              );
+              return Center(child: Text(diasSemana[index], style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)));
             }
             final dia = diasDoMes[index - 7];
             if (dia == null) return Container();
-            final isSelectedDay = _focusedMonth.year == widget.selectedDate.year &&
-                _focusedMonth.month == widget.selectedDate.month &&
-                dia == widget.selectedDate.day;
-            final hasEvent = eventos.containsKey(dia);
+
+            final isSelectedDay = widget.selectedDate.day == dia &&
+              widget.selectedDate.month == _focusedMonth.month &&
+              widget.selectedDate.year == _focusedMonth.year;
+
+            // A verificação 'hasEvent' agora será segura pois 'daysWithEvents' 
+            // só contém dias do mês que você está visualizando no momento.
+            final hasEvent = daysWithEvents.contains(dia);
+
             return GestureDetector(
               onTap: () {
                 final newDate = DateTime(_focusedMonth.year, _focusedMonth.month, dia);
@@ -177,6 +191,7 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
                       ),
                     ),
                   ),
+                  // Indicador de evento (Bolinha rosa)
                   if (hasEvent && !isSelectedDay)
                     Padding(
                       padding: const EdgeInsets.only(top: 2.0),
@@ -201,7 +216,7 @@ class _AgendaCalendarViewState extends State<AgendaCalendarView> {
 
 // --- C. Lista de Eventos ---
 class AgendaEventList extends StatelessWidget {
-  final List<Evento> eventos;
+  final List<Evento> eventos; // Removido o nulo para facilitar
 
   const AgendaEventList({super.key, required this.eventos});
 
@@ -211,8 +226,8 @@ class AgendaEventList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const Text(
-          'Eventos',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          'Próximos compromissos',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 15),
         ListView.builder(
@@ -221,8 +236,8 @@ class AgendaEventList extends StatelessWidget {
           itemCount: eventos.length,
           itemBuilder: (context, index) {
             final evento = eventos[index];
+            // Alterna cores entre verde claro e amarelo claro
             final Color cardColor = index % 2 == 0 ? const Color(0xFFE8F5E9) : const Color(0xFFFFFBE0);
-
             return _buildEventCard(evento, cardColor);
           },
         ),
@@ -232,9 +247,8 @@ class AgendaEventList extends StatelessWidget {
   
   // Card individual do Evento
   Widget _buildEventCard(Evento evento, Color color) {
-    // ... Implementação do Event Card
     return Padding(
-      padding: const EdgeInsets.only(bottom: 15.0),
+      padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
         padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(
@@ -242,59 +256,34 @@ class AgendaEventList extends StatelessWidget {
           borderRadius: BorderRadius.circular(15.0),
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            // Ícone
+          children: [
+            // Círculo de cor lateral
             Container(
-              padding: const EdgeInsets.all(8.0),
+              width: 4,
+              height: 40,
               decoration: BoxDecoration(
-                color: color == const Color(0xFFE8F5E9) ? Colors.lightGreen.withOpacity(0.5) : Colors.amber.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              child: Icon(
-                color == const Color(0xFFE8F5E9) ? Icons.school_outlined : Icons.star_border,
-                color: Colors.black54,
+                color: color == const Color(0xFFE8F5E9) ? Colors.green : Colors.orange,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(width: 15),
-            // Detalhes do Evento
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
+                children: [
                   Text(
-                    evento.titulo,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    evento.titulo, // Verifique se no seu model é titulo ou title
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   const SizedBox(height: 4),
-                  // Text(
-                  //   evento.dataHora,
-                  //   style: const TextStyle(color: Colors.black87),
-                  // ),
-                  // Text(
-                  //   evento.local,
-                  //   style: const TextStyle(color: Colors.grey),
-                  // ),
+                  Text(
+                    "${evento.date.hour}:${evento.date.minute.toString().padLeft(2, '0')}",
+                    style: TextStyle(color: Colors.grey[700]),
+                  ),
                 ],
               ),
             ),
-            // Fotos dos Participantes
-            // Row(
-            //   children: evento.fotosParticipantes.map((_) {
-            //     return Padding(
-            //       padding: const EdgeInsets.only(left: 4.0),
-            //       child: Container(
-            //         width: 20,
-            //         height: 20,
-            //         decoration: BoxDecoration(
-            //           color: Colors.grey,
-            //           borderRadius: BorderRadius.circular(10),
-            //           border: Border.all(color: Colors.white, width: 1.5),
-            //         ),
-            //       ),
-            //     );
-            //   }).toList(),
-            // ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
           ],
         ),
       ),

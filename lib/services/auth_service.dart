@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:syncly_together/core/network/api_endpoints.dart';
 import 'api_service.dart';
 
 
@@ -16,11 +17,8 @@ class AuthService extends ChangeNotifier {
   String? get token => _token;
 
   Future<bool> login(String email, String password) async {
-    final api = ApiService(baseUrl: 'http://localhost:4000');
-    final response = await api.post('/auth/login', {
-      'email': email,
-      'password': password,
-    });
+    final response = await ApiEndpoints.login(email, password);
+
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
       _token = data['token'] as String?;

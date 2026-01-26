@@ -12,6 +12,9 @@ import 'screens/welcome/welcome_screen.dart';
 import 'screens/agenda/agenda_screen.dart';
 import 'screens/diary/memory/memory.dart';
 import 'screens/diary/memory/data.dart';
+import 'screens/agenda/agenda_event_view_screen.dart';
+import 'screens/agenda/agenda_event_create_screen.dart';
+import 'screens/agenda/agenda_event_edit_screen.dart';
 
 final Map<String, WidgetBuilder> appRoutes = {
   SplashScreen.routeName: (context) => const SplashScreen(),
@@ -24,4 +27,7 @@ final Map<String, WidgetBuilder> appRoutes = {
   WelcomeScreen.routeName: (context) => const WelcomeScreen(),
   AgendaFamiliarScreen.routeName: (context) => const AgendaFamiliarScreen(),
   MemoriaDetalhesScreen.routeName: (context) => MemoriaDetalhesScreen(memoria: memoriaSofia),
+  AgendaEventViewScreen.routeName: (context) => const AgendaEventViewScreen(),
+  AgendaEventCreateScreen.routeName: (context) => const AgendaEventCreateScreen(),
+  AgendaEventEditScreen.routeName: (context) => const AgendaEventEditScreen(),
 };

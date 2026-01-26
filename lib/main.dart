@@ -5,18 +5,20 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'routes.dart';
-import 'screens/splash_screen.dart';
 import 'screens/welcome/welcome_screen.dart';
-import 'screens/diary/diary_screen.dart';
-import 'screens/diary/memory/memory.dart';
 import 'services/auth_service.dart';
-
+import 'providers/event_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Inicializações (ex: Firebase) - comentar/descomentar conforme seu setup
   // await Firebase.initializeApp();
+
+  // Carrega o arquivo .env
+  await dotenv.load(fileName: ".env");
+
   runApp(const SynclyApp());
 }
 
@@ -28,6 +30,7 @@ class SynclyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
+        ChangeNotifierProvider(create: (_) => EventProvider())
         // outros providers: FamilyProvider, EventsProvider, DiaryProvider
       ],
       child: MaterialApp(

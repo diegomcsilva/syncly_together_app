@@ -17,17 +17,28 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passCtrl = TextEditingController();
   bool _isFormValid = false;
   bool _loading = false;
+  bool _obscureText = true;
+  IconData _iconEye = Icons.remove_red_eye_outlined;
 
   @override
   void initState() {
     super.initState();
     _emailCtrl.addListener(_updateForm);
     _passCtrl.addListener(_updateForm);
+    _obscureText = true;
+    _iconEye = Icons.remove_red_eye_outlined;
   }
 
   void _updateForm() {
     setState(() {
       _isFormValid = _emailCtrl.text.isNotEmpty && _passCtrl.text.isNotEmpty;
+    });
+  }
+
+  void _toggleObscureText() {
+    setState(() {
+      _obscureText = !_obscureText;
+      _iconEye = _obscureText ? Icons.remove_red_eye_outlined : Icons.visibility_off_outlined;
     });
   }
 
@@ -134,23 +145,23 @@ class _LoginScreenState extends State<LoginScreen> {
               _buildTextField(
                 label: 'Senha',
                 hint: '*********',
-                icon: Icons.remove_red_eye_outlined, // Ícone de "mostrar senha"
-                obscureText: true,
+                icon: _iconEye,
+                obscureText: _obscureText,
                 isPassword: true,
                 controller: _passCtrl,
               ),
 
               // 5. Esqueceu sua senha?
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    'Esqueceu sua senha?',
-                    style: TextStyle(color: Colors.blue, fontSize: 13),
-                  ),
-                ),
-              ),
+              // Align(
+              //   alignment: Alignment.centerRight,
+              //   child: TextButton(
+              //     onPressed: () {},
+              //     child: const Text(
+              //       'Esqueceu sua senha?',
+              //       style: TextStyle(color: Colors.blue, fontSize: 13),
+              //     ),
+              //   ),
+              // ),
 
               const SizedBox(height: 10),
 
@@ -305,7 +316,8 @@ class _LoginScreenState extends State<LoginScreen> {
             suffixIcon: isPassword
                 ? Padding(
                     padding: const EdgeInsets.only(right: 15.0),
-                    child: Icon(icon, color: Colors.grey),
+                    child: 
+                    IconButton(onPressed: _toggleObscureText, icon: Icon(icon, color: Colors.grey)),
                   )
                 : Padding(
                     padding: const EdgeInsets.only(right: 15.0),

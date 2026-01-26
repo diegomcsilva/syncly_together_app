@@ -4,24 +4,11 @@ import 'package:http/http.dart' as http;
 
 import '../models/event.dart';
 import 'auth_service.dart';
+import 'package:syncly_together/core/network/api_endpoints.dart';
 
 class EventService {
-  final String _baseUrl = 'http://localhost:4000';
-
-  Future<List<Evento>> fetchEvents() async {
-    final authService = AuthService();
-    await authService.loadToken();
-    final token = authService.token;
-    if (token == null) {
-      throw Exception('Token de autenticação não encontrado. Faça login novamente.');
-    }
-    final response = await http.get(
-      Uri.parse('$_baseUrl/events'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
+  Future<List<Evento>> fetchEvents(int month, int year) async {
+    final response = await ApiEndpoints.listEvents(month, year);
 
     if (response.statusCode == 200) {
       // Decodifica a string JSON
@@ -33,5 +20,15 @@ class EventService {
       // Lança uma exceção se a requisição falhar
       throw Exception('Falha ao carregar eventos. Status: ${response.statusCode}');
     }
+  }
+
+  Future<bool> createEvent(Evento evento) async {
+    final response = await ApiEndpoints.createEvent(evento.toJson());
+
+    if (response.statusCode != 201) {
+      throw Exception('Falha ao criar evento. Status: ${response.statusCode}');
+    }
+
+    return true;
   }
 }
