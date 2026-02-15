@@ -10,6 +10,7 @@ import 'routes.dart';
 import 'screens/welcome/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'providers/event_provider.dart';
+import 'providers/memory_providers.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,8 @@ class SynclyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
-        ChangeNotifierProvider(create: (_) => EventProvider())
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => MemoryProvider())
         // outros providers: FamilyProvider, EventsProvider, DiaryProvider
       ],
       child: MaterialApp(

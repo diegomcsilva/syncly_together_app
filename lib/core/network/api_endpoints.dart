@@ -26,4 +26,8 @@ class ApiEndpoints {
   static Future<http.Response> createEvent([Map<String, dynamic>? body]) async {
     return await api.post('/events', body);
   }
+
+  static Future<http.Response> listMemories(int month, int year) async {
+    return await api.get('/memories?month=$month&year=$year');
+  }
 }

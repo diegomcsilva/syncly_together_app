@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncly_together/models/event.dart';
+import 'package:syncly_together/models/memory.dart';
 import 'package:syncly_together/services/event_service.dart';
 import 'package:syncly_together/models/entry_type.dart';
 import 'package:date_picker_timeline/date_picker_timeline.dart';
@@ -301,6 +302,12 @@ class _AgendaEventCreateScreenState extends State<AgendaEventCreateScreen> {
         );
     } else {
       // Criar memória
+
+      Memory memory = new Memory(
+        titulo: _titleController.text,
+        data: _selectedValue,
+        descricao: _descriptionController.text,
+      );
     }
   }
 }

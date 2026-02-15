@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncly_together/screens/agenda/widgets/agenda_body.dart';
-import 'package:syncly_together/screens/diary/diary_screen.dart';
+import 'package:syncly_together/screens/agenda/widgets/memory_body.dart';
 
 class AgendaFamiliarScreen extends StatefulWidget {
   static const String routeName = '/agenda_familiar';
@@ -16,7 +16,7 @@ class _AgendaFamiliarScreenState extends State<AgendaFamiliarScreen> {
   // As telas agora vêm de arquivos separados
   final List<Widget> _screens = [
     const AgendaBody(), 
-    const DiaryScreen(), // Importado de lib/screens/diario/diario_screen.dart
+    const MemoryBody(), // Importado de lib/screens/diario/diario_screen.dart
   ];
 
   @override
